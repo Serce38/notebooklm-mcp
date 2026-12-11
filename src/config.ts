@@ -27,6 +27,22 @@ const paths = envPaths("notebooklm-mcp", { suffix: "" });
 export const NOTEBOOKLM_AUTH_URL =
   "https://accounts.google.com/v3/signin/identifier?continue=https%3A%2F%2Fnotebooklm.google.com%2F&flowName=GlifWebSignIn&flowEntry=ServiceLogin";
 
+/**
+ * Hosts that serve NotebookLM. Google now redirects notebooklm.google.com
+ * to notebook.google.com ("Gemini Notebook"); both count as NotebookLM.
+ */
+export const NOTEBOOKLM_HOSTS = ["notebooklm.google.com", "notebook.google.com"] as const;
+
+/** True when the URL is an https page on one of the NotebookLM hosts. */
+export function isNotebookLmUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && (NOTEBOOKLM_HOSTS as readonly string[]).includes(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export interface Config {
   // NotebookLM - optional, used for legacy default notebook
   notebookUrl: string;
