@@ -32,6 +32,8 @@ export const Selectors = {
     answerContainer: ".to-user-container",
     answerText: ".to-user-container .message-text-content",
     latestAnswerText: ".to-user-container:last-child .message-text-content",
+    /** Collapsible "Thoughts" block shown before the answer (2026-12 UI). */
+    thinkingBlock: "thinking-chain-view",
     /**
      * Chat textarea. The class is shared across locales; aria-labels are a
      * fallback for older builds where the class was different.
@@ -56,6 +58,8 @@ export const Selectors = {
      * anchor on `.submit-button` to avoid distractor matches.
      */
     submitButton: [
+      // 2026-12 UI: the class moved to an <nb-icon-button> wrapper.
+      "nb-icon-button.submit-button button",
       "button.submit-button",
       'button.submit-button[aria-label*="send" i]',
       'button.submit-button[aria-label*="senden" i]',
@@ -122,6 +126,8 @@ export const Selectors = {
      * agnostic; aria-labels listed for older builds without the class.
      */
     addButton: [
+      // 2026-12 UI: the class moved to an <nb-button> wrapper.
+      "nb-button.add-source-button button",
       "button.add-source-button",
       'button[aria-label="Add source"]',
       'button[aria-label*="add source" i]',
@@ -313,7 +319,7 @@ export const Selectors = {
      * contains the Download item.
      */
     audioMoreMenuButton: [
-      "artifact-library-item button:has(mat-icon:text-is(\"more_vert\"))",
+      'artifact-library-item button:has(mat-icon:text-is("more_vert"))',
       'artifact-library-item button[aria-label*="mehr" i]',
       'artifact-library-item button[aria-label*="more" i]',
       'artifact-library-item button[aria-label*="plus" i]',

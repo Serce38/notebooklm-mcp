@@ -172,7 +172,12 @@ const RATE_LIMIT_MESSAGES = [
   "1日あたりの上限に達しました",
 ];
 
+/** Loading placeholders are short; a real answer that merely contains a word
+ * like "loading" or "searching" must not be mistaken for one. */
+const PLACEHOLDER_MAX_LENGTH = 120;
+
 function isPlaceholder(text: string): boolean {
+  if (text.length > PLACEHOLDER_MAX_LENGTH) return false;
   const lower = text.toLowerCase();
   if (PLACEHOLDER_SNIPPETS.some((s) => lower.includes(s))) return true;
   // Short text ending with "..." is almost certainly a loading indicator;
@@ -305,14 +310,33 @@ export async function waitForStableAnswer(
 
 /**
  * Read the latest answer container's text and strip UI-control leakage.
- * Uses `:last-child` so we always target the most recent turn.
+ *
+ * Read in the page rather than with `locator(...).last()`: with patchright
+ * 1.56 `.last()` never resolves on the Gemini Notebook UI, so every read
+ * timed out and `ask_question` waited until its 10-minute deadline.
+ *
+ * The 2026-12 UI also puts a collapsible "Thoughts" block
+ * (`<thinking-chain-view>`) in front of the answer; it is skipped so only the
+ * answer itself is returned.
  */
 async function readLatestAnswer(page: Page): Promise<string | null> {
   try {
-    const raw = await page
-      .locator(Selectors.chat.latestAnswerText)
-      .last()
-      .innerText({ timeout: 2_000 });
+    const raw = await page.evaluate(
+      ({ selector, thinkingTag }) => {
+        const all = document.querySelectorAll<HTMLElement>(selector);
+        const el = all[all.length - 1];
+        if (!el) return null;
+        const thinking = el.querySelector(thinkingTag);
+        const parent = thinking?.parentElement;
+        if (!parent) return el.innerText;
+        return Array.from(parent.children)
+          .filter((c) => c.tagName.toLowerCase() !== thinkingTag)
+          .map((c) => (c as HTMLElement).innerText)
+          .join("\n");
+      },
+      { selector: Selectors.chat.answerText, thinkingTag: Selectors.chat.thinkingBlock }
+    );
+    if (!raw) return null;
     const cleaned = sanitizeAnswer(raw);
     return cleaned.length > 0 ? cleaned : null;
   } catch {
